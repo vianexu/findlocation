@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vialocation - Find Yourself</title>
+     <meta name="description" content="Aplicação para encontrar a localização dos seus usuários. Pode ser pelo ip (sem precisar de permissão ou usando o navegador (precisa de permissão).">
+    <meta property="og:title" content="Viachat - Plataforma de Assitente Virtual" />
+    <meta property="og:image" content="https://vianexu.com/images/vialocation.png" />
+     <meta property="og:url" content="https://vianexu.com/apps/vialocation" />
+ <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-5 text-center">
+    <div class="card shadow-sm p-4">
+      <h1 class="display-6 fw-bold mb-4">Your Location</h1> 
+      <div id="out" class="fs-4 text-muted mb-4">Select a method to view your location</div>
+      <div>
+        <button id="ipBtn" class="btn btn-primary me-2">Use IP Address</button>
+        <button id="browserBtn" class="btn btn-outline-primary">Use Browser Location</button>
+      </div>
+    </div>
+  </div>
+  
+  <style>
+      button { margin: 10px; }
+  </style>
+  <script>
+    const out = s => document.getElementById('out').textContent = s;
+
+    async function getIPLocation() {
+      try {
+        const geo = await (await fetch('https://ipapi.co/json/')).json();
+        const city = geo.city || 'Unknown city';
+        const country = geo.country_name || 'Unknown country';
+        const tz = geo.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const time = new Date().toLocaleString([], { timeZone: tz });
+        out(`${city}, ${country} — ${time} (${tz})`);
+      } catch {
+        out('Unable to fetch IP-based location.');
+      }
+    }
+
+    async function getBrowserLocation() {
+      try {
+        const pos = await new Promise((res, rej) =>
+          navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 8000 })
+        );
+        const { latitude: lat, longitude: lon } = pos.coords;
+        const geo = await (await fetch(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`
+        )).json();
+        const city = geo.city || geo.locality || 'Unknown city';
+        const country = geo.countryName || 'Unknown country';
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const time = new Date().toLocaleString([], { timeZone: tz });
+        out(`${city}, ${country} — ${time} (${tz})`);
+      } catch {
+        out('Location access denied or unavailable.');
+      }
+    }
+
+    document.getElementById('ipBtn').addEventListener('click', getIPLocation);
+    document.getElementById('browserBtn').addEventListener('click', getBrowserLocation);
+  </script>
+</body>
+</html>
